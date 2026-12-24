@@ -33,3 +33,7 @@ The site includes semantic landmarks, a skip link, labeled form fields, descript
 ## Verified local preview
 
 ![Restaurant homepage demo](../docs/demo.webp)
+
+## Vercel deployment configuration
+
+The repository supports deploying the existing static demo from either the repository root or the `restaurant-website` subdirectory. The included `vercel.json` files select the appropriate static output. Forms remain simulated; no order, contact message or real booking is submitted. A successful deployment must be checked in the hosting dashboard and browser before sharing its URL.
