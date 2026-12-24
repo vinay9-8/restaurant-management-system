@@ -17,7 +17,7 @@ A polished, responsive sample restaurant website built with semantic HTML5, cust
 3. Open `index.html`, then select **Go Live** in the VS Code status bar (or right-click the file and choose **Open with Live Server**).
 4. Live Server opens the website in your browser and refreshes it when you save changes.
 
-You can also open `index.html` directly in a browser. An internet connection is needed for the Bootstrap CDN, Google Fonts, Bootstrap Icons, and Unsplash images.
+You can also open `index.html` directly in a browser. Bootstrap and Bootstrap Icons are bundled locally at their existing pinned versions; the included licenses are in vendor/. Existing referenced Unsplash photography is now stored locally as compressed WebP with source links in assets/photos/SOURCES.md. An internet connection is only needed for optional Google Fonts; fallback fonts preserve usability.
 
 ## Demo behavior and content
 
@@ -29,3 +29,7 @@ You can also open `index.html` directly in a browser. An internet connection is 
 ## Accessibility and responsive design
 
 The site includes semantic landmarks, a skip link, labeled form fields, descriptive image alt text, keyboard focus indicators, responsive Bootstrap layouts, mobile navigation, and reduced-motion support.
+
+## Verified local preview
+
+![Restaurant homepage demo](../docs/demo.webp)

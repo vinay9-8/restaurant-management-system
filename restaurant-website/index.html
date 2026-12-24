@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
     <link href="style.css" rel="stylesheet">
   </head>
   <body>
@@ -63,7 +63,7 @@
           <div class="row align-items-center g-5">
             <div class="col-lg-6">
               <div class="about-photo-wrap">
-                <img class="about-photo" src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1100&q=85" alt="Warmly lit restaurant dining room set for dinner" loading="lazy">
+                <img class="about-photo" src="assets/photos/1559339352-11d035aa65de.webp" alt="Warmly lit restaurant dining room set for dinner" loading="lazy">
                 <div class="about-stamp"><span>Good food</span><i class="bi bi-heart-fill" aria-hidden="true"></i><span>Good company</span></div>
                 <div class="photo-caption"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Your happy place, around the table</div>
               </div>
@@ -100,37 +100,37 @@
           <div class="row g-4 menu-grid">
             <div class="col-sm-6 col-lg-4 menu-item" data-category="mains">
               <article class="food-card">
-                <div class="food-image-wrap"><img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80" alt="Freshly baked classic pizza with herbs and cheese" loading="lazy"><span class="food-tag">Guest favorite</span></div>
+                <div class="food-image-wrap"><img src="assets/photos/1513104890138-7c749659a591.webp" alt="Freshly baked classic pizza with herbs and cheese" loading="lazy"><span class="food-tag">Guest favorite</span></div>
                 <div class="food-card-body"><div class="d-flex justify-content-between align-items-start gap-2"><h3>Classic Pizza</h3><span class="food-price">₹249</span></div><p>Golden crust, rich tomato, mozzarella, and fragrant garden herbs.</p><button class="btn btn-order" type="button" data-dish="Classic Pizza">Order Now <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button></div>
               </article>
             </div>
             <div class="col-sm-6 col-lg-4 menu-item" data-category="mains">
               <article class="food-card">
-                <div class="food-image-wrap"><img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80" alt="Juicy classic burger with lettuce and tomato" loading="lazy"></div>
+                <div class="food-image-wrap"><img src="assets/photos/1568901346375-23c9450c58cd.webp" alt="Juicy classic burger with lettuce and tomato" loading="lazy"></div>
                 <div class="food-card-body"><div class="d-flex justify-content-between align-items-start gap-2"><h3>Classic Burger</h3><span class="food-price">₹179</span></div><p>A juicy, savory favorite stacked with crisp lettuce and house sauce.</p><button class="btn btn-order" type="button" data-dish="Classic Burger">Order Now <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button></div>
               </article>
             </div>
             <div class="col-sm-6 col-lg-4 menu-item" data-category="starters">
               <article class="food-card">
-                <div class="food-image-wrap"><img src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80" alt="Grilled special served with fresh herbs and sides" loading="lazy"></div>
+                <div class="food-image-wrap"><img src="assets/photos/1544025162-d76694265947.webp" alt="Grilled special served with fresh herbs and sides" loading="lazy"></div>
                 <div class="food-card-body"><div class="d-flex justify-content-between align-items-start gap-2"><h3>Grilled Special</h3><span class="food-price">₹299</span></div><p>Smoky, tender, and finished with a bright, zesty house marinade.</p><button class="btn btn-order" type="button" data-dish="Grilled Special">Order Now <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button></div>
               </article>
             </div>
             <div class="col-sm-6 col-lg-4 menu-item" data-category="mains">
               <article class="food-card">
-                <div class="food-image-wrap"><img src="https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=80" alt="Creamy pasta topped with herbs and parmesan" loading="lazy"></div>
+                <div class="food-image-wrap"><img src="assets/photos/1473093295043-cdd812d0e601.webp" alt="Creamy pasta topped with herbs and parmesan" loading="lazy"></div>
                 <div class="food-card-body"><div class="d-flex justify-content-between align-items-start gap-2"><h3>Creamy Pasta</h3><span class="food-price">₹229</span></div><p>Silky, comforting sauce tossed with pasta and a sprinkle of herbs.</p><button class="btn btn-order" type="button" data-dish="Creamy Pasta">Order Now <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button></div>
               </article>
             </div>
             <div class="col-sm-6 col-lg-4 menu-item" data-category="starters">
               <article class="food-card">
-                <div class="food-image-wrap"><img src="https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=900&q=80" alt="Paneer tikka with colorful peppers and spices" loading="lazy"></div>
+                <div class="food-image-wrap"><img src="assets/photos/1567188040759-fb8a883dc6d8.webp" alt="Paneer tikka with colorful peppers and spices" loading="lazy"></div>
                 <div class="food-card-body"><div class="d-flex justify-content-between align-items-start gap-2"><h3>Paneer Tikka</h3><span class="food-price">₹199</span></div><p>Spiced paneer, gently charred and served with a fresh mint dip.</p><button class="btn btn-order" type="button" data-dish="Paneer Tikka">Order Now <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button></div>
               </article>
             </div>
             <div class="col-sm-6 col-lg-4 menu-item" data-category="desserts">
               <article class="food-card">
-                <div class="food-image-wrap"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=80" alt="Rich chocolate dessert finished with chocolate ganache" loading="lazy"><span class="food-tag">Sweet finish</span></div>
+                <div class="food-image-wrap"><img src="assets/photos/1578985545062-69928b1d9587.webp" alt="Rich chocolate dessert finished with chocolate ganache" loading="lazy"><span class="food-tag">Sweet finish</span></div>
                 <div class="food-card-body"><div class="d-flex justify-content-between align-items-start gap-2"><h3>Chocolate Dessert</h3><span class="food-price">₹149</span></div><p>A decadent chocolate treat for the perfect end to your meal.</p><button class="btn btn-order" type="button" data-dish="Chocolate Dessert">Order Now <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button></div>
               </article>
             </div>
@@ -149,7 +149,7 @@
               <span class="offer-badge"><i class="bi bi-stars" aria-hidden="true"></i> SAMPLE OFFER · 15% OFF DESSERTS</span>
               <a class="btn btn-gold mt-4" href="#menu">Find your favorite <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></a>
             </div>
-            <div class="offer-image"><img src="https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=1000&q=85" alt="Chocolate dessert served with a scoop of ice cream" loading="lazy"></div>
+            <div class="offer-image"><img src="assets/photos/1606313564200-e75d5e30476c.webp" alt="Chocolate dessert served with a scoop of ice cream" loading="lazy"></div>
           </div>
           <p class="offer-disclaimer">Promotional copy is sample content only; no actual discount or offer is available.</p>
         </div>
@@ -163,11 +163,11 @@
             <p class="section-intro">A glimpse of the flavors, people, and cozy corners that make a meal memorable.</p>
           </div>
           <div class="gallery-grid">
-            <figure class="gallery-tile gallery-tall"><img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=85" alt="Elegant plated dining experience" loading="lazy"><figcaption>Gather around</figcaption></figure>
-            <figure class="gallery-tile"><img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=85" alt="Inviting restaurant interior with warm lights" loading="lazy"><figcaption>Warm welcomes</figcaption></figure>
-            <figure class="gallery-tile"><img src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=900&q=85" alt="Chef preparing a dish in a restaurant kitchen" loading="lazy"><figcaption>Made with care</figcaption></figure>
-            <figure class="gallery-tile"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85" alt="Colorful fresh meal ready to share" loading="lazy"><figcaption>Fresh from the kitchen</figcaption></figure>
-            <figure class="gallery-tile gallery-wide"><img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=85" alt="Guests enjoying dinner in a lively restaurant" loading="lazy"><figcaption>Make it a moment</figcaption></figure>
+            <figure class="gallery-tile gallery-tall"><img src="assets/photos/1414235077428-338989a2e8c0.webp" alt="Elegant plated dining experience" loading="lazy"><figcaption>Gather around</figcaption></figure>
+            <figure class="gallery-tile"><img src="assets/photos/1555396273-367ea4eb4db5.webp" alt="Inviting restaurant interior with warm lights" loading="lazy"><figcaption>Warm welcomes</figcaption></figure>
+            <figure class="gallery-tile"><img src="assets/photos/1556911220-e15b29be8c8f.webp" alt="Chef preparing a dish in a restaurant kitchen" loading="lazy"><figcaption>Made with care</figcaption></figure>
+            <figure class="gallery-tile"><img src="assets/photos/1547592180-85f173990554.webp" alt="Colorful fresh meal ready to share" loading="lazy"><figcaption>Fresh from the kitchen</figcaption></figure>
+            <figure class="gallery-tile gallery-wide"><img src="assets/photos/1517248135467-4c7edcad34c4.webp" alt="Guests enjoying dinner in a lively restaurant" loading="lazy"><figcaption>Make it a moment</figcaption></figure>
           </div>
         </div>
       </section>
@@ -272,7 +272,7 @@
     </div>
     <button class="back-to-top" id="back-to-top" type="button" aria-label="Back to top"><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
