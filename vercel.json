@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "",
-  "buildCommand": "",
-  "outputDirectory": "restaurant-website"
+  "installCommand": "npm --prefix restaurant-app/frontend install",
+  "buildCommand": "npm --prefix restaurant-app/frontend run build",
+  "outputDirectory": "restaurant-app/frontend/dist"
 }
