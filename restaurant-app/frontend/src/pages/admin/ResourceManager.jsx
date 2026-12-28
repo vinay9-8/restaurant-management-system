@@ -24,7 +24,7 @@ export default function ResourceManager({ module }) {
     const suffix = module === "reservations" ? `/${row.id}/status` : module === "messages" ? `/${row.id}/status` : module === "reviews" ? `/${row.id}/status` : "";
     const resource = module === "orders" ? "orders" : module === "reservations" ? "reservations" : module === "messages" ? "messages" : "reviews";
     try {
-      await api.request({ url: module === "orders" ? `/admin/orders/${row.id}` : `/admin/${resource}${suffix}`, method: module === "orders" ? "put" : "put", data: module === "orders" ? { status, payment_status: row.payment_status } : { status }, headers: adminHeaders() });
+      await api.request({ url: module === "orders" ? `/admin/orders/${row.id}` : `/admin/${resource}${suffix}`, method: module === "orders" ? "put" : "put", data: module === "orders" ? { status } : { status }, headers: adminHeaders() });
       load();
     } catch (requestError) { setError(requestError.response?.data?.error || "Update failed."); }
   };
@@ -48,7 +48,7 @@ export default function ResourceManager({ module }) {
     <div>
       <div className="admin-page-heading">
         <div><p>Management</p><h1>{current.title}</h1></div>
-        {(current.editable || current.settings) && <button className="btn btn-gold" onClick={() => { setForm(current.settings && rows[0] ? rows[0] : {}); setShowForm(true); }}>{current.settings ? "Edit settings" : "Add new"}</button>}
+        {(current.editable || current.settings) && <button className="btn btn-gold" onClick={() => { setForm(current.settings && rows[0] ? rows[0] : module === "menu" ? {available:true} : {}); setShowForm(true); }}>{current.settings ? "Edit settings" : "Add new"}</button>}
       </div>
       {error && <div className="alert alert-danger">{error}</div>}
       {showForm && <form className="admin-panel mb-4" onSubmit={save}>
@@ -61,7 +61,7 @@ export default function ResourceManager({ module }) {
       </form>}
       <div className="admin-panel table-responsive">
         {!rows.length ? <p className="text-muted mb-0">No records found.</p> : <table className="table align-middle"><thead><tr>{Object.keys(rows[0]).slice(0,8).map((key) => <th key={key}>{key.replaceAll("_"," ")}</th>)}<th>Actions</th></tr></thead>
-          <tbody>{rows.map((row) => <tr key={row.id}>{Object.entries(row).slice(0,8).map(([key,value]) => <td key={key}>{key.toLowerCase().includes("status") && current.statuses ? <select className="form-select form-select-sm" value={value} onChange={(e) => updateStatus(row,e.target.value)}>{current.statuses.map((status) => <option key={status}>{status}</option>)}</select> : String(value ?? "")}</td>)}<td>          {(module === "menu" || module === "gallery") && <><button className="btn btn-sm btn-outline-secondary me-1" onClick={() => { setForm(row); setShowForm(true); }}>Edit</button><button className="btn btn-sm btn-outline-danger" onClick={() => remove(row)}>Delete</button></>}</td></tr>)}</tbody></table>}
+          <tbody>{rows.map((row) => <tr key={row.id}>{Object.entries(row).slice(0,8).map(([key,value]) => <td key={key}>{key === "status" && current.statuses ? <select className="form-select form-select-sm" value={value} onChange={(e) => updateStatus(row,e.target.value)}>{current.statuses.map((status) => <option key={status}>{status}</option>)}</select> : String(value ?? "")}</td>)}<td>          {(module === "menu" || module === "gallery") && <><button className="btn btn-sm btn-outline-secondary me-1" onClick={() => { setForm(row); setShowForm(true); }}>Edit</button><button className="btn btn-sm btn-outline-danger" onClick={() => remove(row)}>Delete</button></>}</td></tr>)}</tbody></table>}
       </div>
     </div>
   );

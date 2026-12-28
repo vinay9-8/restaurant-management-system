@@ -4,23 +4,30 @@ import jwt
 from functools import wraps
 from flask import request
 
+def jwt_secret():
+    key = os.environ.get("JWT_SECRET", "")
+    if len(key) < 32 or key.startswith("replace-"):
+        raise RuntimeError("Admin authentication is not configured")
+    return key
 
 def create_token(email):
+    now = datetime.datetime.now(datetime.timezone.utc)
     return jwt.encode({
-        "sub": email,
-        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8),
-    }, os.getenv("JWT_SECRET", ""), algorithm="HS256")
-
+        "sub": email, "iat": now, "exp": now + datetime.timedelta(hours=2),
+        "iss": "spice-garden", "aud": "spice-garden-admin", "role": "admin"
+    }, jwt_secret(), algorithm="HS256")
 
 def admin_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         header = request.headers.get("Authorization", "")
-        if not header.startswith("Bearer ") or not os.getenv("JWT_SECRET"):
+        if not header.startswith("Bearer "):
             return {"error": "Authentication required"}, 401
         try:
-            payload = jwt.decode(header[7:], os.getenv("JWT_SECRET"), algorithms=["HS256"])
-            if payload.get("sub") != os.getenv("ADMIN_EMAIL"):
+            payload = jwt.decode(header[7:], jwt_secret(), algorithms=["HS256"],
+                issuer="spice-garden", audience="spice-garden-admin",
+                options={"require": ["exp", "iat", "sub", "iss", "aud", "role"]})
+            if payload["sub"] != os.environ.get("ADMIN_EMAIL") or payload["role"] != "admin":
                 return {"error": "Forbidden"}, 403
         except jwt.InvalidTokenError:
             return {"error": "Invalid or expired token"}, 401

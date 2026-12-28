@@ -4,7 +4,7 @@ body { background: var(--cream); color: var(--ink); }
 .text-gold { color: var(--gold) !important; }
 .btn-gold { color: #17130d; background: var(--gold); border-color: var(--gold); }
 .btn-gold:hover { background: #dbad52; border-color: #dbad52; }
-.hero { min-height: 520px; background: linear-gradient(rgba(20,20,18,.58), rgba(20,20,18,.72)), url("../../reference-static/assets/photos/1547592180-85f173990554.webp") center/cover; }
+.hero { min-height: 520px; background: linear-gradient(rgba(20,20,18,.58), rgba(20,20,18,.72)), url("/reference-static/assets/photos/1547592180-85f173990554.webp") center/cover; }
 .hero h1 { font-family: Georgia, serif; font-size: clamp(3rem, 8vw, 6rem); }
 .hero em { color: var(--gold); }
 .eyebrow { letter-spacing: .18em; text-transform: uppercase; }

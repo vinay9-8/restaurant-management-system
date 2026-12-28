@@ -8,7 +8,7 @@ export default function ReservationPage() {
   const [loading, setLoading] = useState(false);
   const submit = async (event) => {
     event.preventDefault(); setLoading(true); setMessage("");
-    try { await api.post("/reservations", form); setMessage("Reservation submitted."); }
+    try { await api.post("/reservations", form); setMessage("Demo reservation request recorded. No real table is booked."); }
     catch (error) { setMessage(error.response?.data?.error || "Reservation failed."); }
     finally { setLoading(false); }
   };
@@ -17,7 +17,7 @@ export default function ReservationPage() {
     <>
       <SiteHeader />
       <main className="container py-5 auth-width">
-        <h1>Make It a Moment</h1>
+        <h1>Make It a Moment</h1><p>Demonstration only: please use fictional contact details.</p>
         {message && <div className="alert alert-info">{message}</div>}
         <form className="card card-body" onSubmit={submit}>
           {["name","email","phone","date"].map((field) => <input key={field} className="form-control mb-3" name={field} type={field === "date" ? "date" : field === "email" ? "email" : "text"} placeholder={field} value={form[field]} onChange={change} required />)}

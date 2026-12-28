@@ -7,6 +7,8 @@ import SiteHeader from "../components/SiteHeader";
 
 export default function CustomerHome() {
   const [menu, setMenu] = useState([]);
+  const [category,setCategory] = useState("all");
+  const [cartMessage,setCartMessage]=useState("");
   const [error, setError] = useState("");
   const [gallery, setGallery] = useState([]);
   const [reviews, setReviews] = useState([]);
@@ -31,6 +33,7 @@ export default function CustomerHome() {
       <header className="hero text-center text-white d-flex align-items-center">
         <div className="container">
           <p className="eyebrow">A little taste of something wonderful</p>
+          <p className="small">Portfolio demonstration · test payments and sample reservations only</p>
           <h1>Good Food, <em>Great Memories.</em></h1>
           <div className="d-flex justify-content-center gap-3 mt-4">
             <a className="btn btn-gold" href="#menu">Explore menu</a>
@@ -41,8 +44,11 @@ export default function CustomerHome() {
       <main className="container py-5" id="menu">
         <h2 className="section-title text-center mb-4">Our Menu</h2>
         {error && <div className="alert alert-danger">{error}</div>}
+        <div className="d-flex justify-content-center flex-wrap gap-2 mb-4" aria-label="Filter menu">{["all",...new Set(menu.map(item=>item.category))].map(name=><button key={name} className={category===name?"btn btn-gold":"btn btn-outline-secondary"} onClick={()=>setCategory(name)} aria-pressed={category===name}>{name}</button>)}</div>
+        {cartMessage && <div className="alert alert-success" role="status">{cartMessage} <Link to="/cart">View cart</Link></div>}
+        {!menu.length && !error && <p className="text-center">No dishes are available yet.</p>}
         <div className="row g-4">
-          {menu.map((item) => (
+          {menu.filter(item=>category==="all"||item.category===category).map((item) => (
             <div className="col-md-4" key={item.id}>
               <article className="card h-100">
                 {item.image_url && <img className="card-img-top menu-image" src={item.image_url} alt="" />}
@@ -51,7 +57,7 @@ export default function CustomerHome() {
                   <p>{item.description}</p>
                   <div className="d-flex justify-content-between align-items-center">
                     <strong>₹{item.price}</strong>
-                    <button className="btn btn-gold" disabled={!item.available} onClick={() => dispatch(add(item))}>{item.available ? "Order now" : "Out of stock"}</button>
+                    <button className="btn btn-gold" disabled={!item.available} onClick={() => {dispatch(add(item));setCartMessage(item.name+" added to cart.");}}>{item.available ? "Order now" : "Out of stock"}</button>
                   </div>
                 </div>
               </article>
@@ -78,13 +84,14 @@ export default function CustomerHome() {
         </form>
       </section>
       <section className="container py-5">
-        <h2 className="section-title mb-4">Email verification</h2>
+        <h2 className="section-title mb-4">Email verification (approved test addresses only)</h2>
         <form className="card card-body" onSubmit={otpSent ? verifyOtp : requestOtp}>
           <input className="form-control mb-2" type="email" placeholder="Email" value={otp.email} onChange={(e) => setOtp({...otp,email:e.target.value})} required />
           {otpSent && <input className="form-control mb-2" inputMode="numeric" placeholder="6-digit code" value={otp.code} onChange={(e) => setOtp({...otp,code:e.target.value})} required />}
           <button className="btn btn-gold">{otpSent ? "Verify email" : "Send code"}</button>
         </form>
       </section>
+      <footer className="site-navbar text-white text-center py-4">Spice Garden · Portfolio demo · <a className="text-gold" href="/reference-static/index.html">Original design preview</a></footer>
     </>
   );
 }

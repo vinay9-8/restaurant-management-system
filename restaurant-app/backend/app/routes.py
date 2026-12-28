@@ -2,20 +2,35 @@ import os
 import bcrypt
 import hashlib
 import hmac
-import random
+import secrets
+import ssl
+import re
+from decimal import Decimal
+from mysql.connector import Error as MySQLError
 import smtplib
 import datetime
 from email.message import EmailMessage
 from flask import Blueprint, request, jsonify
-from .db import fetch_all, execute
-from .auth import create_token, admin_required
+from .db import fetch_all, execute, transaction
+from .auth import create_token, admin_required, jwt_secret
 
 api = Blueprint("api", __name__)
 
 
 @api.errorhandler(RuntimeError)
 def configuration_error(error):
-    return jsonify(error=str(error)), 503
+    return jsonify(error="Service is not configured or unavailable"), 503
+
+
+@api.errorhandler(MySQLError)
+def database_error(error):
+    return jsonify(error="Database operation failed"), 503
+
+
+@api.get("/health")
+def health():
+    fetch_all("SELECT 1 AS ok")
+    return {"status":"ok", "payment_mode":"test", "database":"connected"}
 
 
 @api.get("/menu")
@@ -43,7 +58,7 @@ def public_reviews():
 @api.post("/messages")
 def create_message():
     data = request.get_json(silent=True) or {}
-    if not all(data.get(field) for field in ("name","email","message")):
+    if not bounded_text(data.get("name"),120) or not email_address(data.get("email")) or not bounded_text(data.get("message"),3000) or not isinstance(data.get("subject",""),str) or len(data.get("subject",""))>255:
         return {"error":"Name, email and message are required"},400
     execute("INSERT INTO messages (name,email,subject,message,status) VALUES (%s,%s,%s,%s,'Unread')",
             (data["name"],data["email"],data.get("subject",""),data["message"]))
@@ -53,7 +68,7 @@ def create_message():
 @api.post("/reviews")
 def create_review():
     data = request.get_json(silent=True) or {}
-    if not all(data.get(field) for field in ("name","rating","comment")):
+    if not bounded_text(data.get("name"),120) or str(data.get("rating")) not in ("1","2","3","4","5") or not bounded_text(data.get("comment"),3000):
         return {"error":"Name, rating and comment are required"},400
     execute("INSERT INTO reviews (name,rating,comment,status) VALUES (%s,%s,%s,'Pending')",
             (data["name"],data["rating"],data["comment"]))
@@ -64,79 +79,126 @@ def create_review():
 def reservation():
     data = request.get_json(silent=True) or {}
     required = ("name", "email", "phone", "date", "time_slot", "guests")
-    if any(not data.get(field) for field in required):
-        return {"error": "All required reservation fields must be supplied"}, 400
+    if (not bounded_text(data.get("name"),120) or not email_address(data.get("email"))
+        or not bounded_text(data.get("phone"),30) or data.get("time_slot") not in
+        ("12:00 PM","1:00 PM","2:00 PM","3:00 PM","4:00 PM","5:00 PM","6:00 PM","7:00 PM","8:00 PM","9:00 PM")
+        or not isinstance(data.get("requests",""),str) or len(data.get("requests",""))>2000):
+        return {"error":"Valid reservation details required"},400
+    try:
+        guests = int(data.get("guests"))
+        date = datetime.date.fromisoformat(data.get("date"))
+        if not 1 <= guests <= 20 or date < datetime.date.today():
+            raise ValueError()
+    except (ValueError,TypeError):
+        return {"error":"Valid date and guest count required"},400
+    if fetch_all("SELECT id FROM blocked_slots WHERE blocked_date=%s AND (time_slot IS NULL OR time_slot='' OR time_slot=%s)",(date,data["time_slot"])):
+        return {"error":"This reservation slot is blocked"},409
     execute(
         "INSERT INTO reservations (customer_name,email,phone,reservation_date,time_slot,guests,special_requests,status) VALUES (%s,%s,%s,%s,%s,%s,%s,'Pending')",
-        (data["name"], data["email"], data["phone"], data["date"], data["time_slot"], data["guests"], data.get("requests", "")),
+        (data["name"], data["email"], data["phone"], date, data["time_slot"], guests, data.get("requests", "")),
     )
-    return {"message": "Reservation submitted"}, 201
+    return {"message": "Demo reservation submitted"}, 201
 
+
+def razorpay_client():
+    key_id = os.getenv("RAZORPAY_KEY_ID","")
+    secret = os.getenv("RAZORPAY_KEY_SECRET","")
+    if not key_id.startswith("rzp_test_") or not secret:
+        raise RuntimeError("Razorpay test mode is not configured")
+    import razorpay
+    return key_id, secret, razorpay.Client(auth=(key_id, secret))
+
+def email_address(value):
+    return isinstance(value, str) and len(value) <= 255 and bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value))
+
+def bounded_text(value, limit):
+    return isinstance(value, str) and 0 < len(value.strip()) <= limit
 
 @api.post("/orders")
 def order():
     data = request.get_json(silent=True) or {}
     customer, items = data.get("customer"), data.get("items")
-    if not customer or not isinstance(items, list) or not items:
-        return {"error": "Customer details and at least one item are required"}, 400
-    key_id, key_secret = os.getenv("RAZORPAY_KEY_ID"), os.getenv("RAZORPAY_KEY_SECRET")
-    if not key_id or not key_secret:
-        return {"error": "Razorpay is not configured"}, 503
-    total = sum(float(item["price"]) * int(item["quantity"]) for item in items)
-    order_id = execute(
-        "INSERT INTO orders (customer_name,customer_email,customer_phone,total_amount,status,payment_status) VALUES (%s,%s,%s,%s,'New','Pending')",
-        (customer["name"], customer["email"], customer["phone"], total),
-    )
+    if (not isinstance(customer, dict) or not bounded_text(customer.get("name"),120)
+        or not email_address(customer.get("email")) or not bounded_text(customer.get("phone"),30)
+        or not isinstance(items, list) or not 1 <= len(items) <= 30):
+        return {"error":"Valid customer details and items are required"},400
+    quantities = {}
     for item in items:
-        execute(
-            "INSERT INTO order_items (order_id,menu_item_id,quantity,unit_price) VALUES (%s,%s,%s,%s)",
-            (order_id, item["id"], item["quantity"], item["price"]),
-        )
-    try:
-        import razorpay
-    except ModuleNotFoundError as error:
-        return {"error": "Razorpay SDK is unavailable. Install setuptools and backend requirements."}, 503
-    razorpay_order = razorpay.Client(auth=(key_id, key_secret)).order.create({
-        "amount": int(round(total * 100)),
-        "currency": "INR",
-        "receipt": f"order-{order_id}",
-    })
-    execute("UPDATE orders SET razorpay_order_id=%s WHERE id=%s", (razorpay_order["id"], order_id))
-    return {"order_id": order_id, "razorpay": razorpay_order, "key_id": key_id}
-
+        if not isinstance(item,dict):
+            return {"error":"Invalid item"},400
+        item_id, quantity = item.get("id"),item.get("quantity")
+        if type(item_id) is not int or type(quantity) is not int or item_id < 1 or not 1 <= quantity <= 20 or item_id in quantities:
+            return {"error":"Invalid item or quantity"},400
+        quantities[item_id] = quantity
+    key_id, secret, client = razorpay_client()
+    placeholders = ",".join(["%s"] * len(quantities))
+    with transaction() as cursor:
+        cursor.execute(f"SELECT id,price FROM menu_items WHERE available=1 AND id IN ({placeholders})", tuple(quantities))
+        prices = {int(row["id"]): Decimal(str(row["price"])) for row in cursor.fetchall()}
+        if prices.keys() != quantities.keys() or any(not price.is_finite() or price <= 0 for price in prices.values()):
+            return {"error":"One or more menu items are unavailable"},400
+        total = sum(prices[i] * quantity for i,quantity in quantities.items())
+        if total <= 0 or total > 100000:
+            return {"error":"Invalid order amount"},400
+        cursor.execute("INSERT INTO orders (customer_name,customer_email,customer_phone,total_amount,status,payment_status) VALUES (%s,%s,%s,%s,'New','Pending')",
+            (customer["name"].strip(),customer["email"],customer["phone"],total))
+        order_id = cursor.lastrowid
+        for item_id, quantity in quantities.items():
+            cursor.execute("INSERT INTO order_items (order_id,menu_item_id,quantity,unit_price) VALUES (%s,%s,%s,%s)",
+                (order_id,item_id,quantity,prices[item_id]))
+        try:
+            razorpay_order = client.order.create({"amount":int(total*100),"currency":"INR","receipt":f"order-{order_id}"})
+        except Exception as exc:
+            raise RuntimeError("Test payment provider unavailable") from exc
+        cursor.execute("UPDATE orders SET razorpay_order_id=%s WHERE id=%s",(razorpay_order["id"],order_id))
+    return {"order_id":order_id,"razorpay":{"id":razorpay_order["id"],"amount":int(total*100),"currency":"INR"},"key_id":key_id,"test_mode":True},201
 
 @api.post("/payments/verify")
 def payment_verify():
     data = request.get_json(silent=True) or {}
-    secret = os.getenv("RAZORPAY_KEY_SECRET")
-    if not secret:
-        return {"error": "Razorpay is not configured"}, 503
-    message = f"{data.get('razorpay_order_id')}|{data.get('razorpay_payment_id')}"
-    expected = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, data.get("razorpay_signature", "")):
-        return {"error": "Invalid payment signature"}, 400
-    execute("UPDATE orders SET payment_status='Paid',payment_id=%s WHERE razorpay_order_id=%s",
-            (data["razorpay_payment_id"], data["razorpay_order_id"]))
-    return {"message": "Payment verified"}
-
+    provider_order = data.get("razorpay_order_id")
+    payment_id = data.get("razorpay_payment_id")
+    signature = data.get("razorpay_signature")
+    if not all(bounded_text(v,100) for v in (provider_order,payment_id,signature)):
+        return {"error":"Invalid payment data"},400
+    key_id, secret, client = razorpay_client()
+    rows = fetch_all("SELECT id,total_amount,payment_status,payment_id FROM orders WHERE razorpay_order_id=%s",(provider_order,))
+    if not rows:
+        return {"error":"Order not found"},404
+    expected = hmac.new(secret.encode(),f"{provider_order}|{payment_id}".encode(),hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected,signature):
+        return {"error":"Invalid payment signature"},400
+    row = rows[0]
+    if row["payment_status"] == "Paid":
+        return ({"message":"Test payment verified"} if row["payment_id"] == payment_id else ({"error":"Payment already verified"},409))
+    try:
+        payment = client.payment.fetch(payment_id)
+    except Exception as exc:
+        raise RuntimeError("Test payment provider unavailable") from exc
+    if (payment.get("order_id") != provider_order or payment.get("currency") != "INR"
+        or payment.get("amount") != int(Decimal(str(row["total_amount"])) * 100)
+        or payment.get("status") != "captured"):
+        return {"error":"Test payment is not captured for this order"},409
+    execute("UPDATE orders SET payment_status='Paid',payment_id=%s WHERE id=%s AND payment_status='Pending'",(payment_id,row["id"]))
+    return {"message":"Test payment verified"}
 
 @api.post("/admin/login")
 def admin_login():
     data = request.get_json(silent=True) or {}
-    email, password = data.get("email"), data.get("password")
-    stored = os.getenv("ADMIN_PASSWORD", "")
-    if not email or not password or email != os.getenv("ADMIN_EMAIL") or not stored:
-        return {"error": "Invalid credentials"}, 401
+    email,password = data.get("email"),data.get("password")
+    stored = os.getenv("ADMIN_PASSWORD_HASH","")
+    if not stored.startswith(("$2a$","$2b$","$2y$")) or not os.getenv("ADMIN_EMAIL"):
+        raise RuntimeError("Admin authentication is not configured")
+    jwt_secret()
+    if not isinstance(email,str) or not isinstance(password,str) or len(password.encode()) > 72:
+        return {"error":"Invalid credentials"},401
     try:
-        valid = bcrypt.checkpw(password.encode(), stored.encode()) if stored.startswith("$2") else password == stored
+        valid = bcrypt.checkpw(password.encode(),stored.encode())
     except ValueError:
-        valid = False
-    if not valid:
-        return {"error": "Invalid credentials"}, 401
-    if not os.getenv("JWT_SECRET"):
-        return {"error": "JWT_SECRET is not configured"}, 503
-    return {"token": create_token(email)}
-
+        raise RuntimeError("Admin authentication is not configured")
+    if not valid or email != os.getenv("ADMIN_EMAIL"):
+        return {"error":"Invalid credentials"},401
+    return {"token":create_token(email)}
 
 @api.get("/admin/dashboard")
 @admin_required
@@ -215,8 +277,10 @@ def reservation_status(reservation_id):
 @admin_required
 def order_status(order_id):
     data = request.get_json(silent=True) or {}
-    execute("UPDATE orders SET status=%s,payment_status=%s WHERE id=%s",
-            (data.get("status","New"),data.get("payment_status","Pending"),order_id))
+    status = data.get("status")
+    if status not in ("New","Preparing","Ready","Delivered","Picked up"):
+        return {"error":"Invalid status"},400
+    execute("UPDATE orders SET status=%s WHERE id=%s",(status,order_id))
     return {"message":"Order updated"}
 
 
@@ -290,40 +354,64 @@ def block_slot():
     return {"message":"Slot blocked"},201
 
 
+def otp_digest(email, otp):
+    return hmac.new(jwt_secret().encode(), f"otp:{email}:{otp}".encode(),hashlib.sha256).hexdigest()
+
 @api.post("/otp/request")
 def otp_request():
     data = request.get_json(silent=True) or {}
-    if not data.get("email"):
-        return {"error": "Email is required"}, 400
-    required = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM")
+    if not email_address(data.get("email")):
+        return {"error":"Valid email is required"},400
+    email = data["email"].strip().lower()
+    allowed = {v.strip().lower() for v in os.getenv("SMTP_TEST_RECIPIENTS","").split(",") if v.strip()}
+    if email not in allowed:
+        return {"error":"Email verification is limited to approved test recipients"},403
+    required = ("SMTP_HOST","SMTP_USER","SMTP_PASSWORD","SMTP_FROM")
     if any(not os.getenv(name) for name in required):
-        return {"error": "SMTP is not configured"}, 503
-    otp = f"{random.randint(100000, 999999)}"
-    otp_hash = hashlib.sha256(otp.encode()).hexdigest()
-    execute("DELETE FROM otp_codes WHERE email=%s", (data["email"],))
-    execute("INSERT INTO otp_codes (email,otp_hash,expires_at) VALUES (%s,%s,%s)",
-            (data["email"], otp_hash, datetime.datetime.utcnow() + datetime.timedelta(minutes=10)))
+        raise RuntimeError("SMTP is not configured")
+    if os.getenv("SMTP_HOST") != "smtp.gmail.com":
+        raise RuntimeError("Gmail SMTP is not configured")
+    port = int(os.getenv("SMTP_PORT","587"))
+    if port not in (465,587):
+        raise RuntimeError("Secure SMTP port is required")
+    otp = f"{secrets.randbelow(900000)+100000}"
+    with transaction() as cursor:
+        cursor.execute("SELECT TIMESTAMPDIFF(SECOND,created_at,UTC_TIMESTAMP()) AS age FROM otp_codes WHERE email=%s ORDER BY id DESC LIMIT 1 FOR UPDATE",(email,))
+        row = cursor.fetchone()
+        if row and row["age"] < 60:
+            return {"error":"Wait one minute before requesting another code"},429
+        cursor.execute("DELETE FROM otp_codes WHERE email=%s",(email,))
+        cursor.execute("INSERT INTO otp_codes (email,otp_hash,expires_at) VALUES (%s,%s,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE))",(email,otp_digest(email,otp)))
     message = EmailMessage()
-    message["Subject"] = "Spice Garden verification code"
+    message["Subject"] = "Spice Garden test verification code"
     message["From"] = os.getenv("SMTP_FROM")
-    message["To"] = data["email"]
+    message["To"] = email
     message.set_content(f"Your verification code is {otp}. It expires in 10 minutes.")
-    with smtplib.SMTP(os.getenv("SMTP_HOST"), int(os.getenv("SMTP_PORT"))) as smtp:
-        smtp.starttls()
-        smtp.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD"))
-        smtp.send_message(message)
-    return {"message": "OTP sent"}
-
+    try:
+        context = ssl.create_default_context()
+        connection = smtplib.SMTP_SSL("smtp.gmail.com",port,timeout=10,context=context) if port == 465 else smtplib.SMTP("smtp.gmail.com",port,timeout=10)
+        with connection as smtp:
+            if port == 587:
+                smtp.starttls(context=context)
+            smtp.login(os.environ["SMTP_USER"],os.environ["SMTP_PASSWORD"])
+            smtp.send_message(message)
+    except (OSError,smtplib.SMTPException) as exc:
+        raise RuntimeError("Email delivery unavailable") from exc
+    return {"message":"OTP sent"}
 
 @api.post("/otp/verify")
 def otp_verify():
     data = request.get_json(silent=True) or {}
-    if not data.get("email") or not data.get("otp"):
-        return {"error": "Email and OTP are required"}, 400
-    rows = fetch_all("SELECT otp_hash,expires_at,used FROM otp_codes WHERE email=%s", (data["email"],))
-    if not rows or rows[0]["used"] or rows[0]["expires_at"] < datetime.datetime.utcnow():
-        return {"error": "OTP is invalid or expired"}, 400
-    if not hmac.compare_digest(rows[0]["otp_hash"], hashlib.sha256(str(data["otp"]).encode()).hexdigest()):
-        return {"error": "OTP is invalid"}, 400
-    execute("UPDATE otp_codes SET used=1 WHERE email=%s", (data["email"],))
-    return {"message": "OTP verified"}
+    if not email_address(data.get("email")) or not isinstance(data.get("otp"),str) or not re.fullmatch(r"[0-9]{6}",data["otp"]):
+        return {"error":"Valid email and six-digit OTP are required"},400
+    email = data["email"].strip().lower()
+    with transaction() as cursor:
+        cursor.execute("SELECT otp_hash,(expires_at > UTC_TIMESTAMP()) AS active,used FROM otp_codes WHERE email=%s ORDER BY id DESC LIMIT 1 FOR UPDATE",(email,))
+        row = cursor.fetchone()
+        if not row or row["used"] or not row["active"]:
+            return {"error":"OTP is invalid or expired"},400
+        if not hmac.compare_digest(row["otp_hash"],otp_digest(email,data["otp"])):
+            cursor.execute("UPDATE otp_codes SET used=1 WHERE email=%s",(email,))
+            return {"error":"OTP is invalid"},400
+        cursor.execute("UPDATE otp_codes SET used=1 WHERE email=%s",(email,))
+        return {"message":"OTP verified"}

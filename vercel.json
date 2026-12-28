@@ -1,7 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm --prefix restaurant-app/frontend install",
+  "installCommand": "npm --prefix restaurant-app/frontend ci",
   "buildCommand": "npm --prefix restaurant-app/frontend run build",
-  "outputDirectory": "restaurant-app/frontend/dist"
+  "outputDirectory": "restaurant-app/frontend/dist",
+  "functions": {"api/index.py":{"includeFiles":"restaurant-app/backend/app/**"}},
+  "rewrites": [
+    {"source":"/api/:path*","destination":"/api/index"},
+    {"source":"/admin/:path*","destination":"/index.html"},
+    {"source":"/customer","destination":"/index.html"},
+    {"source":"/cart","destination":"/index.html"},
+    {"source":"/reservation","destination":"/index.html"}
+  ]
 }
