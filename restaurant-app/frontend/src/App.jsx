@@ -1,0 +1,15 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import StaticSpiceGarden from "./pages/StaticSpiceGarden";
+import AdminLogin from "./pages/admin/AdminLogin";
+import AdminLayout from "./pages/admin/AdminLayout";
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<StaticSpiceGarden />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/*" element={<AdminLayout />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
